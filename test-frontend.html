@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Island Water Flow - Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #5a6fd8;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        .error {
+            background: #fee;
+            border-left-color: #c33;
+            color: #c33;
+        }
+        .success {
+            background: #efe;
+            border-left-color: #3c3;
+            color: #3c3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Island Water Flow Analysis - Backend Test</h1>
+        <p>This page tests the backend API directly to verify it's working.</p>
+        
+        <button class="button" onclick="testHealth()">Test Health</button>
+        <button class="button" onclick="testScenarios()">Test Scenarios</button>
+        <button class="button" onclick="testAnalysis()">Test Analysis</button>
+        <button class="button" onclick="clearResults()">Clear Results</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        function addResult(message, type = 'result') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            results.appendChild(div);
+            results.scrollTop = results.scrollHeight;
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        async function testHealth() {
+            try {
+                addResult('Testing health endpoint...', 'result');
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                addResult(`Health check passed: ${JSON.stringify(data)}`, 'success');
+            } catch (error) {
+                addResult(`Health check failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testScenarios() {
+            try {
+                addResult('Testing scenarios endpoint...', 'result');
+                const response = await fetch(`${API_BASE}/scenarios`);
+                const data = await response.json();
+                addResult(`Scenarios loaded: ${JSON.stringify(data)}`, 'success');
+                
+                if (data && data.length > 0) {
+                    window.lastScenario = data[0];
+                    addResult(`Using scenario: ${window.lastScenario}`, 'result');
+                }
+            } catch (error) {
+                addResult(`Scenarios test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testAnalysis() {
+            if (!window.lastScenario) {
+                addResult('Please test scenarios first to get a scenario name', 'error');
+                return;
+            }
+            
+            try {
+                addResult(`Testing analysis for: ${window.lastScenario}`, 'result');
+                const response = await fetch(`${API_BASE}/analyze/${encodeURIComponent(window.lastScenario)}`);
+                const data = await response.json();
+                addResult(`Analysis completed:`, 'success');
+                addResult(`- Qualifying cells: ${data.count}`, 'result');
+                addResult(`- Total cells: ${data.totalCells}`, 'result');
+                addResult(`- Grid size: ${data.gridSize.rows}×${data.gridSize.cols}`, 'result');
+                addResult(`- Coverage: ${((data.count / data.totalCells) * 100).toFixed(1)}%`, 'result');
+            } catch (error) {
+                addResult(`Analysis test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Auto-test on load
+        window.onload = function() {
+            addResult('Page loaded. Click buttons to test the backend API.', 'result');
+        };
+    </script>
+</body>
+</html>
+
